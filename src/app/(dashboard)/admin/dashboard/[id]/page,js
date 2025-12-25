@@ -1,0 +1,172 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+
+export default function EditProductPage() {
+  const { id } = useParams();
+  const router = useRouter();
+
+  const [file, setFile] = useState(null);
+  const [imageUrl, setImageUrl] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    slug: "",
+    price: "",
+    description: "",
+    category: "",
+    brand: "",
+    countInStock: "",
+  });
+
+  // 📌 Fetch existing product
+  useEffect(() => {
+    const fetchProduct = async () => {
+      const res = await fetch(`/api/products/${id}`);
+      const data = await res.json();
+      if (res.ok) {
+        setForm({
+          name: data.name,
+          slug: data.slug,
+          price: data.price,
+          description: data.description,
+          category: data.category,
+          brand: data.brand,
+          countInStock: data.countInStock,
+        });
+        setImageUrl(data.image || "");
+      }
+    };
+    fetchProduct();
+  }, [id]);
+
+  // 📌 Upload new image
+  const handleUpload = async () => {
+    if (!file) return alert("Please select an image!");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await res.json();
+    if (data.url) {
+      setImageUrl(data.url);
+      alert("✅ Image uploaded!");
+    } else {
+      alert("❌ Upload failed: " + data.error);
+    }
+  };
+
+  // 📌 Update product
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const productData = { ...form, image: imageUrl };
+
+    const res = await fetch(`/api/products/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(productData),
+    });
+
+    if (res.ok) {
+      alert("🎉 Product updated successfully!");
+      router.push("/admin/dashboard");
+    } else {
+      const err = await res.json();
+      alert("❌ Error: " + err.error);
+    }
+  };
+
+  return (
+    <div className="p-6 max-w-lg mx-auto">
+      <h1 className="text-2xl font-bold mb-6">✏️ Edit Product</h1>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <input
+          type="text"
+          placeholder="Name"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          className="w-full p-2 border rounded"
+          required
+        />
+        <input
+          type="text"
+          placeholder="Slug"
+          value={form.slug}
+          onChange={(e) => setForm({ ...form, slug: e.target.value })}
+          className="w-full p-2 border rounded"
+          required
+        />
+        <input
+          type="number"
+          placeholder="Price"
+          value={form.price}
+          onChange={(e) => setForm({ ...form, price: e.target.value })}
+          className="w-full p-2 border rounded"
+          required
+        />
+        <textarea
+          placeholder="Description"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          className="w-full p-2 border rounded"
+        />
+        <input
+          type="text"
+          placeholder="Category"
+          value={form.category}
+          onChange={(e) => setForm({ ...form, category: e.target.value })}
+          className="w-full p-2 border rounded"
+        />
+        <input
+          type="text"
+          placeholder="Brand"
+          value={form.brand}
+          onChange={(e) => setForm({ ...form, brand: e.target.value })}
+          className="w-full p-2 border rounded"
+        />
+        <input
+          type="number"
+          placeholder="Count in Stock"
+          value={form.countInStock}
+          onChange={(e) => setForm({ ...form, countInStock: e.target.value })}
+          className="w-full p-2 border rounded"
+        />
+
+        {/* Upload Image */}
+        <div className="space-y-2">
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setFile(e.target.files[0])}
+          />
+          <button
+            type="button"
+            onClick={handleUpload}
+            className="bg-blue-600 text-white px-4 py-2 rounded"
+          >
+            Upload Image
+          </button>
+          {imageUrl && (
+            <img
+              src={imageUrl}
+              alt="Uploaded"
+              className="w-32 mt-2 border rounded"
+            />
+          )}
+        </div>
+
+        <button
+          type="submit"
+          className="bg-green-600 text-white px-4 py-2 rounded"
+        >
+          Update Product
+        </button>
+      </form>
+    </div>
+  );
+}
